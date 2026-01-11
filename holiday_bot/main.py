@@ -7,11 +7,19 @@ from telegram.ext import (
     ContextTypes,
     ConversationHandler
 )
+
 import datetime
+import os
+from dotenv import load_dotenv
 
-TOKEN = "8405137374:AAFQnL34SMiZynkoCu3bn00mfLm9Vp8T9Cw"
 
-# База праздников
+# Завантажуємо змінні з .env
+load_dotenv()
+
+# Беремо токен ЗМІННОЇ СЕРЕДОВИЩА
+TOKEN = os.getenv("HOLIDAY_BOT_TOKEN")
+
+# База свят
 HOLIDAYS = {
     "01-01": "Новый год",
     "01-07": "Рождество (православное)",
@@ -22,6 +30,7 @@ HOLIDAYS = {
 
 ASK_MONTH = 1
 
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Привет! Команды:\n"
@@ -29,15 +38,18 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/month — праздники по месяцу"
     )
 
+
 async def holiday(update: Update, context: ContextTypes.DEFAULT_TYPE):
     today = datetime.date.today()
     key = today.strftime("%m-%d")
     name = HOLIDAYS.get(key, "Сегодня нет праздников")
     await update.message.reply_text(f"Сегодня: {name}")
 
+
 async def month(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Введи номер месяца (1–12):")
     return ASK_MONTH
+
 
 async def month_answer(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text.strip()
@@ -49,7 +61,6 @@ async def month_answer(update: Update, context: ContextTypes.DEFAULT_TYPE):
     month_num = int(text)
     month_str = f"{month_num:02d}"
 
-    # Находим праздники
     found = []
     for date_str, name in HOLIDAYS.items():
         if date_str.startswith(month_str):
@@ -70,12 +81,17 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
+    if not TOKEN:
+        raise ValueError("❌ HOLIDAY_BOT_TOKEN не знайдений. Перевір .env")
+
     app = ApplicationBuilder().token(TOKEN).build()
 
     conv = ConversationHandler(
         entry_points=[CommandHandler("month", month)],
         states={
-            ASK_MONTH: [MessageHandler(filters.TEXT & ~filters.COMMAND, month_answer)]
+            ASK_MONTH: [
+                MessageHandler(filters.TEXT & ~filters.COMMAND, month_answer)
+            ]
         },
         fallbacks=[CommandHandler("cancel", cancel)]
     )
@@ -84,7 +100,7 @@ def main():
     app.add_handler(CommandHandler("holiday", holiday))
     app.add_handler(conv)
 
-    print("Бот праздников запущен!")
+    print("✅ Бот свят запущено!")
     app.run_polling()
 
 
